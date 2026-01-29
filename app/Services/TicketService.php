@@ -14,29 +14,64 @@ class TicketService
 {
     /**
      * Add a message to a ticket.
-     * TODO(fullstack): Validate input, authorize, and create message.
      */
     public function addMessage(Ticket $ticket, string $body): TicketMessage
     {
-        throw new \RuntimeException('TODO(fullstack): implement addMessage');
+        $ticket_message = new TicketMessage();
+        try {
+            $this->authorize();
+            if(trim($body) === '') {
+                throw new \InvalidArgumentException('Message body cannot be empty');
+            }
+
+            $ticket_message->ticket_id = $ticket->id;
+            $ticket_message->author_id = auth()->id();
+            $ticket_message->body = $body;
+            $ticket_message->save();
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
+        }
+
+        return $ticket_message;
     }
 
     /**
      * Assign a ticket to the current user.
-     * TODO(fullstack): authorize (unassigned or admin), set assigned_to.
      */
     public function assignToMe(Ticket $ticket): Ticket
     {
-        throw new \RuntimeException('TODO(fullstack): implement assignToMe');
+        try {
+            $this->authorize();
+            if($ticket->assigned_to !== null && auth()->user()->email !== 'admin@example.com') {
+                throw new \RuntimeException('Ticket is already assigned');
+            }
+
+            $ticket->update(['assigned_to' => auth()->id()]);
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
+        }
+
+        return $ticket;
     }
 
     /**
      * Change status, queue email when solved.
-     * TODO(fullstack): authorize, validate transition, dispatch job idempotently.
      */
     public function setStatus(Ticket $ticket, string $status): Ticket
     {
-        throw new \RuntimeException('TODO(fullstack): implement setStatus');
+        try {
+            $this->authorize();
+            SendTicketSolvedEmail::dispatchIf(
+                $status === 'solved' && $ticket->status !== 'solved',
+                $ticket->id,
+            )->onQueue('emails');
+     
+            $ticket->update(['status' => $status]);
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
+        }
+        
+        return $ticket;
     }
 
     /**
@@ -44,6 +79,18 @@ class TicketService
      */
     public function setPriority(Ticket $ticket, string $priority): Ticket
     {
-        throw new \RuntimeException('TODO(fullstack): implement setPriority');
+        try {
+            $this->authorize();
+            $ticket->update(['priority' => $priority]);} catch (\Exception $e) {
+        } catch (\Exception $e) {
+            session()->flash('error', $e->getMessage());
+        }
+        return $ticket;
+    }
+
+    private function authorize(): void {
+        if(auth()->user()->email !== 'admin@example.com' && auth()->user()->email !== 'agent@example.com') {
+            throw new \RuntimeException('Unauthorized to perform this action');
+        }
     }
 }

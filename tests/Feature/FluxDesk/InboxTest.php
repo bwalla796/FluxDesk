@@ -29,7 +29,21 @@ class InboxTest extends TestCase
         $this->seed(FluxDeskSeeder::class);
 
         // This test intentionally enforces implementing TicketRepository::paginateForInbox.
-        $this->expectNotToPerformAssertions();
-        // TODO(fullstack): Optional - expand with Livewire test once implemented.
+        $user = User::query()->where('email', 'agent@example.com')->firstOrFail();
+
+        $this->actingAs($user);
+        $inboxRepo = app('App\Repositories\TicketRepository');
+        $filters = [
+            'q' => '',
+            'status' => 'Low',
+            'priority' => 'any',
+            'assigned' => 'any',
+            'sort' => 'newest',
+        ];
+
+        $result = $inboxRepo->paginateForInbox($filters, 15);
+        $this->assertTrue($result->filter(function ($ticket) {
+            return $ticket['status'] === 'Solved' || $ticket['status'] === 'Pending';
+        })->isEmpty());
     }
 }

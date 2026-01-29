@@ -25,10 +25,20 @@ class SendTicketSolvedEmail implements ShouldQueue
 
     public function handle(): void
     {
-        // TODO(fullstack): implement idempotency using outbound_emails.dedupe_key
-        // Suggested dedupe key: "ticket_solved:" . $ticketId
         $ticket = Ticket::query()->with('customer')->findOrFail($this->ticketId);
 
-        throw new \RuntimeException('TODO(fullstack): implement SendTicketSolvedEmail::handle');
+        $dedupeKey = "ticket_solved:" . $ticket->id;
+        if (OutboundEmail::query()->where('dedupe_key', $dedupeKey)->exists()) {
+            return;
+        }
+
+        Mail::send(new TicketSolved($ticket));
+
+        OutboundEmail::query()->create([
+            'dedupe_key' => $dedupeKey,
+            'to_email' => $ticket->customer->email,
+            'subject' => $ticket->subject,
+            'sent_at' => now(),
+        ]);
     }
 }

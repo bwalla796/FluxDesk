@@ -1,4 +1,11 @@
 <div class="space-y-4">
+    @if(session('error'))
+        <div class="rounded text-red-800 shadow p-4">
+            <div class="flex items-start justify-between gap-4">
+                {{ session('error') }}
+            </div>
+        </div>
+    @endif
     <div class="rounded bg-white shadow p-4">
         <div class="flex items-start justify-between gap-4">
             <div>
@@ -10,7 +17,7 @@
             </div>
 
             <div class="flex gap-2 flex-wrap">
-                <button class="rounded border px-3 py-2" wire:click="assignToMe">Assign to me</button>
+                <flux:button class="rounded border px-3 py-2" wire:click="assignToMe" :disabled="$ticket->assigned_to == auth()->id()">Assign to me</flux:button>
                 <select class="rounded border p-2" wire:change="setStatus($event.target.value)">
                     <option value="open" @selected($ticket->status==='open')>Open</option>
                     <option value="pending" @selected($ticket->status==='pending')>Pending</option>
@@ -25,12 +32,9 @@
         </div>
 
         <div class="mt-3 text-sm text-gray-500">
-            Status: <strong>{{ ucfirst($ticket->status) }}</strong> • Priority: <strong>{{ ucfirst($ticket->priority) }}</strong>
-            • Created: {{ $ticket->created_at?->toDayDateTimeString() }}
-        </div>
-
-        <div class="mt-4 text-sm text-gray-600">
-            TODO(fullstack): Improve header badges with Flux UI, add tags UI, and better action states.
+            Status: <flux:badge :color="$ticket->status === 'open' ? 'lime' : ($ticket->status === 'pending' ? 'yellow' : 'red')"><strong>{{ ucfirst($ticket->status) }}</strong></flux:badge>
+            Priority: <flux:badge :color="$ticket->priority === 'low' ? 'lime' : ($ticket->priority === 'normal' ? 'yellow' : 'red')"><strong>{{ ucfirst($ticket->priority) }}</strong></flux:badge>
+            Created: <flux:badge color="zinc">{{ $ticket->created_at?->toDayDateTimeString() }}</flux:badge>
         </div>
     </div>
 
@@ -49,13 +53,13 @@
     </div>
 
     <div class="rounded bg-white shadow p-4">
-        <div class="font-medium mb-2">Reply</div>
-        <textarea class="w-full rounded border p-2" rows="4" wire:model="messageBody" placeholder="Write a reply..."></textarea>
-        <div class="mt-2 flex justify-end">
-            <button class="rounded bg-black text-white px-4 py-2" wire:click="addMessage">Send</button>
+        <div class="font-medium mb-2">
+            Reply
+            <flux:error name="addMessage" />
         </div>
-        <div class="mt-2 text-sm text-gray-600">
-            TODO(fullstack): Validation errors, disable button while loading, nicer composer with Flux UI.
+        <flux:textarea class="w-full rounded border p-2" rows="4" wire:model="messageBody" placeholder="Write a reply..."></flux:textarea>
+        <div class="mt-2 flex justify-end">
+            <flux:button class="rounded bg-black text-white px-4 py-2" wire:click="addMessage" wire:loading.attr="disabled">Send</flux:button>
         </div>
     </div>
 </div>

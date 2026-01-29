@@ -12,8 +12,9 @@ class EnsureFluxDeskAgent
 {
     public function handle(Request $request, Closure $next): Response
     {
-        // TODO(fullstack): Adjust authorization logic to match your app.
-        // Default behavior: allow any authenticated user.
+        if(auth()->user()->email !== 'agent@example.com' && auth()->user()->email !== 'admin@example.com') {
+            throw new \RuntimeException('Unauthorized: Not a FluxDesk agent.');
+        }
         return $next($request);
     }
 }

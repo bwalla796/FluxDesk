@@ -30,7 +30,6 @@ class Index extends Component
 
     public function render(TicketRepository $repo)
     {
-        // TODO(fullstack): implement repo query and wire UI.
         /** @var LengthAwarePaginator $tickets */
         $tickets = $repo->paginateForInbox([
             'q' => $this->q,

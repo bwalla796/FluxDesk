@@ -25,10 +25,11 @@ class SolvedEmailIdempotencyTest extends TestCase
 
         Bus::fake();
 
-        // TODO(fullstack): once TicketService is implemented, drive via Livewire or service.
-        // For now: call the service method directly in your implementation and adjust this test as needed.
         $this->actingAs($user);
 
-        $this->expectNotToPerformAssertions();
+        $ticketService = new \App\Services\TicketService();
+        $ticketService->setStatus($ticket, 'solved');
+
+        Bus::assertDispatched(SendTicketSolvedEmail::class);
     }
 }
